@@ -283,7 +283,7 @@ Each release is tagged in Git and accompanied by a CHANGELOG entry summarizing t
 
 ## Security and responsible disclosure
 
-This repository contains no executable code, but the artifacts it ships are intended to be deployed inside organizations that handle sensitive data. If you discover a defect in the framework that could lead to a governance bypass, weakened control, or misleading guidance, please open a private security advisory rather than a public issue. Contact the maintainers via the channels listed in `SECURITY.md` (forthcoming) before disclosing publicly.
+This repository contains no executable code, but the artifacts it ships are intended to be deployed inside organizations that handle sensitive data. If you discover a defect in the framework that could lead to a governance bypass, weakened control, or misleading guidance, please open a private security advisory rather than a public issue. See [`SECURITY.md`](SECURITY.md) for the full reporting policy.
 
 For AI incidents (model misbehavior, jailbreaks, data leakage, harm reports) inside your own organization, follow the incident-management procedure in [`framework/policies/AI-governance-policy.md`](framework/policies/AI-governance-policy.md), not this section.
 

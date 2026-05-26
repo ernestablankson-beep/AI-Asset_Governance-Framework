@@ -238,7 +238,7 @@ A PR needs at least one maintainer approval to merge. Substantive changes (new a
 
 ## Security disclosures
 
-If you discover that the framework contains a defect that could lead to a governance bypass, weakened control, or misleading guidance &mdash; do not open a public issue. Email the maintainers (channel listed in `SECURITY.md` once added) or use GitHub's private security advisory feature. We will acknowledge within five business days, work with you on a fix, and credit you in the release notes unless you prefer to remain anonymous.
+If you discover that the framework contains a defect that could lead to a governance bypass, weakened control, or misleading guidance &mdash; do not open a public issue. See [`SECURITY.md`](SECURITY.md) for the private reporting channels and the response process. We will acknowledge within five business days, work with you on a fix, and credit you in the release notes unless you prefer to remain anonymous.
 
 If you are reporting an AI incident inside your own organization, follow your own incident-response process. Do not file it as an issue against this repo.
 
