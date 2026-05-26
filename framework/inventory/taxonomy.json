@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_id": "https://ai-asset-governance.example/schemas/taxonomy/v1.0.0",
+  "title": "AI Asset Governance Framework — Taxonomy",
+  "version": "1.0.0",
+  "last_updated": "2026-05-25",
+  "description": "Controlled vocabulary for the AI Asset Governance Framework. This taxonomy is the single source of truth for what counts as an AI asset, what subtype it is, what stage of the lifecycle it lives in, what business domain it serves, what data it touches, and which regulatory regimes apply. Every artifact in the framework (intake questionnaire, workflow, policy, checklist, NIST mapping) references these values.",
+  "asset_categories": {
+    "ai_models": {
+      "id": "AC-MODEL",
+      "label": "AI Models",
+      "description": "Trained statistical or learned artifacts that produce predictions, classifications, generations, or decisions from inputs.",
+      "subtypes": {
+        "foundation_model_external": {
+          "id": "MODEL-FM-EXT",
+          "label": "Foundation Model — External (third-party API)",
+          "description": "A large pre-trained model accessed via a third-party API (e.g., OpenAI, Anthropic, Google, Cohere). The organization does not host the weights and has limited control over training and updates.",
+          "examples": ["GPT-4 via OpenAI API", "Claude via Anthropic API", "Gemini via Vertex AI"],
+          "governance_focus": ["vendor_risk", "data_egress", "prompt_injection", "usage_logging"]
+        },
+        "foundation_model_self_hosted": {
+          "id": "MODEL-FM-SELF",
+          "label": "Foundation Model — Self-Hosted",
+          "description": "A large pre-trained model whose weights the organization hosts itself (open-weights or licensed). The organization controls inference but not the original training.",
+          "examples": ["Llama 3 hosted on internal GPU cluster", "Mistral hosted via vLLM"],
+          "governance_focus": ["supply_chain_integrity", "model_provenance", "infra_security", "model_card"]
+        },
+        "fine_tuned_model": {
+          "id": "MODEL-FT",
+          "label": "Fine-Tuned Model",
+          "description": "A foundation or smaller base model further trained on organization-specific data, typically via supervised fine-tuning, instruction tuning, or RLHF.",
+          "examples": ["Llama 3 fine-tuned on internal support tickets", "Embedding model fine-tuned on legal corpus"],
+          "governance_focus": ["training_data_governance", "evaluation", "model_card", "data_residency"]
+        },
+        "classical_ml_model": {
+          "id": "MODEL-CLASSICAL",
+          "label": "Classical ML Model",
+          "description": "Non-deep-learning supervised, unsupervised, or reinforcement-learning models such as gradient-boosted trees, logistic regression, SVMs, k-means, ARIMA.",
+          "examples": ["XGBoost churn predictor", "Logistic regression credit scorer", "K-means customer segmentation"],
+          "governance_focus": ["fairness", "interpretability", "stability", "feature_governance"]
+        },
+        "deep_learning_specialized": {
+          "id": "MODEL-DL",
+          "label": "Specialized Deep Learning Model",
+          "description": "Purpose-built deep neural networks for computer vision, speech, time-series, or recommendation tasks (CNNs, RNNs, transformers for non-language modalities).",
+          "examples": ["ResNet for image classification", "Whisper for transcription", "Recommender transformer"],
+          "governance_focus": ["robustness", "adversarial_testing", "performance_by_subgroup"]
+        },
+        "embedding_model": {
+          "id": "MODEL-EMBED",
+          "label": "Embedding Model",
+          "description": "Models that convert inputs (text, image, multimodal) into vector representations used by downstream systems (semantic search, RAG, clustering).",
+          "examples": ["text-embedding-3-large", "CLIP embeddings", "Sentence-BERT"],
+          "governance_focus": ["semantic_leakage", "bias_in_representation", "data_residency_of_index"]
+        },
+        "reinforcement_learning_agent": {
+          "id": "MODEL-RL",
+          "label": "Reinforcement Learning Agent",
+          "description": "Models trained to take sequential actions in an environment to maximize a reward, including agentic LLM systems with tool use and planning loops.",
+          "examples": ["LLM-based agent with tool calling", "RL trading agent", "Game-playing agent"],
+          "governance_focus": ["reward_hacking", "safe_action_space", "human_oversight", "kill_switch"]
+        },
+        "decision_rules_hybrid": {
+          "id": "MODEL-HYBRID",
+          "label": "Hybrid Rules + ML",
+          "description": "Decisioning systems that combine learned models with hard-coded business rules, ensembles, or human-in-the-loop overrides.",
+          "examples": ["Fraud system: ML score + business rules", "Eligibility: model + policy overrides"],
+          "governance_focus": ["rule_governance", "model_rule_interaction", "audit_trail"]
+        }
+      }
+    },
+    "data_assets": {
+      "id": "AC-DATA",
+      "label": "Data Assets",
+      "description": "Datasets used to train, validate, evaluate, ground, or operate AI models. Includes both static datasets and live data flows.",
+      "subtypes": {
+        "training_dataset": {
+          "id": "DATA-TRAIN",
+          "label": "Training Dataset",
+          "description": "Data used to train or fine-tune a model.",
+          "governance_focus": ["lawful_basis", "provenance", "datasheet", "consent", "labeling_quality", "representativeness"]
+        },
+        "evaluation_dataset": {
+          "id": "DATA-EVAL",
+          "label": "Evaluation / Test Dataset",
+          "description": "Held-out data used to evaluate model performance, including held-out test sets, fairness probes, red-teaming sets, and benchmark suites.",
+          "governance_focus": ["leakage", "freshness", "representativeness", "stratification"]
+        },
+        "grounding_or_rag_corpus": {
+          "id": "DATA-RAG",
+          "label": "Grounding / RAG Corpus",
+          "description": "Documents indexed for retrieval-augmented generation or other grounding mechanisms.",
+          "governance_focus": ["access_control_propagation", "freshness", "source_attribution", "data_residency"]
+        },
+        "operational_inference_stream": {
+          "id": "DATA-INFER",
+          "label": "Operational Inference Stream",
+          "description": "The live input data flowing through a deployed AI system, including prompts, features, and any captured outputs.",
+          "governance_focus": ["pii_handling", "logging_retention", "consent_at_collection", "purpose_limitation"]
+        }
+      }
+    },
+    "ai_systems": {
+      "id": "AC-SYSTEM",
+      "label": "AI Systems",
+      "description": "End-to-end deployed systems that incorporate one or more AI models, surfacing functionality to users, processes, or other systems.",
+      "subtypes": {
+        "customer_facing_app": {
+          "id": "SYS-CUST",
+          "label": "Customer-Facing AI Application",
+          "description": "AI functionality exposed directly to external customers, end users, or the public.",
+          "examples": ["AI chatbot on marketing site", "Recommendation widget", "Conversational support"],
+          "governance_focus": ["transparency", "labeling", "appeal_mechanism", "abuse_prevention", "accessibility"]
+        },
+        "internal_decision_system": {
+          "id": "SYS-DECIDE",
+          "label": "Internal Decision Support / Automation System",
+          "description": "AI used by employees to make or accelerate decisions about customers, employees, or operations.",
+          "examples": ["Underwriting assist", "Hiring shortlist", "Triage assist"],
+          "governance_focus": ["human_oversight", "fairness", "interpretability", "appeal_mechanism"]
+        },
+        "embedded_in_product": {
+          "id": "SYS-EMBED",
+          "label": "AI Embedded in a Product or Feature",
+          "description": "AI functionality integrated into a broader product so that the AI itself is not the product but a feature within it.",
+          "examples": ["Smart compose in email", "Search ranker", "Anti-fraud subsystem"],
+          "governance_focus": ["feature_disclosure", "opt_out", "consistent_quality", "graceful_degradation"]
+        },
+        "third_party_saas_with_ai": {
+          "id": "SYS-SAAS",
+          "label": "Third-Party SaaS Containing AI",
+          "description": "A purchased SaaS product that contains AI features the organization is exposed to but did not build.",
+          "examples": ["CRM with AI summarization", "Productivity suite with embedded assistants", "Code-completion in IDE"],
+          "governance_focus": ["vendor_risk", "data_egress", "feature_inventory", "contractual_safeguards", "DPA"]
+        },
+        "agentic_or_autonomous_system": {
+          "id": "SYS-AGENT",
+          "label": "Agentic / Autonomous System",
+          "description": "Systems where AI takes sequential actions in pursuit of a goal, including tool-using LLM agents, autonomous code-writing systems, and process-automation agents.",
+          "examples": ["LLM agent with file-system and API tools", "Autonomous ticket-resolution agent"],
+          "governance_focus": ["action_authorization", "tool_sandboxing", "human_in_the_loop", "kill_switch", "audit_log"]
+        }
+      }
+    },
+    "infrastructure": {
+      "id": "AC-INFRA",
+      "label": "AI Infrastructure",
+      "description": "The platforms, services, and tooling on which AI assets are built, trained, served, and observed.",
+      "subtypes": {
+        "training_compute_platform": {
+          "id": "INFRA-TRAIN",
+          "label": "Training Compute Platform",
+          "description": "GPU/TPU clusters, distributed training frameworks, and the orchestration layer used to train and fine-tune models.",
+          "governance_focus": ["access_control", "tenancy_isolation", "data_residency", "cost_governance"]
+        },
+        "inference_serving_platform": {
+          "id": "INFRA-INFER",
+          "label": "Inference / Serving Platform",
+          "description": "The runtime that hosts deployed models and handles inference requests, including autoscaling, batching, and routing.",
+          "governance_focus": ["availability", "latency_slo", "authentication", "rate_limiting", "request_logging"]
+        },
+        "ml_platform_or_mlops": {
+          "id": "INFRA-MLOPS",
+          "label": "ML Platform / MLOps Tooling",
+          "description": "Experiment tracking, model registry, feature store, pipeline orchestration, and CI/CD for ML.",
+          "governance_focus": ["model_lineage", "reproducibility", "approval_workflow_integration", "artifact_signing"]
+        },
+        "observability_and_monitoring": {
+          "id": "INFRA-OBS",
+          "label": "AI Observability and Monitoring",
+          "description": "Tools that monitor production AI for performance, drift, fairness, safety, and security signals.",
+          "governance_focus": ["coverage", "alerting", "incident_routing", "evidence_retention"]
+        }
+      }
+    },
+    "ai_processes": {
+      "id": "AC-PROC",
+      "label": "AI Processes",
+      "description": "Defined business processes whose outcome depends on, or is materially shaped by, AI. The process is the governable unit even when the underlying technology changes.",
+      "subtypes": {
+        "automated_decisioning_process": {
+          "id": "PROC-AUTO",
+          "label": "Automated Decisioning Process",
+          "description": "A business process in which an outcome is determined or substantially determined by an AI system without human-by-human review.",
+          "governance_focus": ["GDPR_22", "appeal_mechanism", "fairness_audit", "explanation_to_subject"]
+        },
+        "human_in_the_loop_process": {
+          "id": "PROC-HITL",
+          "label": "Human-in-the-Loop Process",
+          "description": "A process where AI proposes and a human reviews, accepts, or overrides before action.",
+          "governance_focus": ["reviewer_training", "override_rate_monitoring", "automation_bias_mitigation"]
+        },
+        "content_generation_process": {
+          "id": "PROC-GEN",
+          "label": "Content Generation Process",
+          "description": "Processes that produce text, image, audio, video, or code using generative AI for internal or external consumption.",
+          "governance_focus": ["disclosure", "IP_clearance", "fact_check", "brand_safety"]
+        },
+        "research_or_analytics_process": {
+          "id": "PROC-RESEARCH",
+          "label": "Research / Analytics Process",
+          "description": "Use of AI in research, data analysis, hypothesis generation, or report drafting, where outputs inform but do not directly drive customer-facing decisions.",
+          "governance_focus": ["reproducibility", "source_attribution", "appropriate_use_caveats"]
+        },
+        "operational_optimization_process": {
+          "id": "PROC-OPS",
+          "label": "Operational Optimization Process",
+          "description": "AI used to optimize internal operations: scheduling, routing, capacity planning, demand forecasting, anomaly detection.",
+          "governance_focus": ["stability", "drift_monitoring", "feedback_loops", "human_override"]
+        }
+      }
+    }
+  },
+  "deployment_stages": {
+    "description": "The lifecycle stage of an AI asset. Drives which controls and approvals apply.",
+    "values": [
+      {
+        "id": "STAGE-IDEATION",
+        "label": "Ideation",
+        "description": "Concept under consideration. No data accessed, no model built. Intake registration required if the proposal will proceed beyond informal exploration."
+      },
+      {
+        "id": "STAGE-EXPLORATION",
+        "label": "Exploration / Proof of Concept",
+        "description": "Sandbox experimentation with synthetic or non-sensitive data. Must not touch production systems or sensitive data without formal intake."
+      },
+      {
+        "id": "STAGE-DEVELOPMENT",
+        "label": "Development",
+        "description": "Build phase: training, fine-tuning, integration. Phase 3 design review and Phase 4 validation apply."
+      },
+      {
+        "id": "STAGE-PRE_PRODUCTION",
+        "label": "Pre-Production / Staging",
+        "description": "Deployed in a non-production environment for integration testing, UAT, and final validation. Phase 5 approval pending."
+      },
+      {
+        "id": "STAGE-PRODUCTION",
+        "label": "Production",
+        "description": "Live and in use. Phase 6 operations and Phase 7 ongoing governance apply."
+      },
+      {
+        "id": "STAGE-RETIRED",
+        "label": "Retired",
+        "description": "Decommissioned. Asset retained in the inventory with retirement evidence (data deletion confirmation, model archival, redirection of consumers) per the retention schedule."
+      }
+    ]
+  },
+  "risk_tiers": {
+    "description": "The framework's four-tier risk classification. Drives required controls, evidence, and approval authority.",
+    "values": [
+      {
+        "id": "TIER-CRITICAL",
+        "label": "Critical",
+        "description": "Safety-of-life impact, irreversible legal or financial harm, EU AI Act high-risk, fully automated decisions affecting protected characteristics, or systems with potential for systemic harm.",
+        "examples": ["Medical diagnosis assist", "Automated credit denial", "Autonomous physical systems"],
+        "approval_authority": "AI Governance Board + Chief AI Officer; sector regulator notification where required",
+        "min_controls": ["independent_validation", "fairness_audit", "red_teaming", "kill_switch", "DPIA", "model_card", "datasheet", "external_review_for_protected_chars"],
+        "reassessment_cadence": "Quarterly"
+      },
+      {
+        "id": "TIER-HIGH",
+        "label": "High",
+        "description": "Material customer impact, sensitive data, decisions affecting individuals with human review, regulated medium-risk.",
+        "examples": ["LLM-powered customer support", "Content moderation", "Fraud-scoring assist"],
+        "approval_authority": "AI Governance Board",
+        "min_controls": ["fairness_evaluation", "security_testing", "DPIA_when_applicable", "model_card", "human_oversight_design", "production_monitoring"],
+        "reassessment_cadence": "Semi-annually"
+      },
+      {
+        "id": "TIER-MEDIUM",
+        "label": "Medium",
+        "description": "Limited customer impact, internal decisioning, operational efficiency use cases.",
+        "examples": ["Internal knowledge assistant over non-sensitive corpora", "Sales lead scoring"],
+        "approval_authority": "Business Unit Risk Officer + AI Governance Office",
+        "min_controls": ["intake_questionnaire", "basic_evaluation", "monitoring", "owner_assigned"],
+        "reassessment_cadence": "Annually"
+      },
+      {
+        "id": "TIER-LOW",
+        "label": "Low",
+        "description": "No external customer impact, no sensitive data, individual productivity use cases.",
+        "examples": ["Code assistant for non-sensitive repos", "Individual transcription"],
+        "approval_authority": "Line manager + asset registration",
+        "min_controls": ["intake_registration", "acceptable_use_acknowledgment"],
+        "reassessment_cadence": "Annually (lightweight)"
+      }
+    ]
+  },
+  "business_domains": {
+    "description": "The business domain an asset primarily serves. Used for portfolio reporting, regulatory-mapping shortcuts, and routing.",
+    "values": [
+      {"id": "DOM-FINANCE", "label": "Finance & Banking", "regulated": true, "typical_regimes": ["SR_11_7", "GDPR", "PCI_DSS", "MIFID_II", "BCBS_239"]},
+      {"id": "DOM-INSURANCE", "label": "Insurance", "regulated": true, "typical_regimes": ["state_insurance_regs", "GDPR", "NAIC_AI_principles"]},
+      {"id": "DOM-HEALTHCARE", "label": "Healthcare & Life Sciences", "regulated": true, "typical_regimes": ["HIPAA", "GDPR", "FDA_SaMD", "EU_MDR"]},
+      {"id": "DOM-PUBLIC", "label": "Government & Public Sector", "regulated": true, "typical_regimes": ["OMB_M-24-10", "FISMA", "FedRAMP", "GDPR"]},
+      {"id": "DOM-EDUCATION", "label": "Education", "regulated": true, "typical_regimes": ["FERPA", "COPPA", "GDPR"]},
+      {"id": "DOM-RETAIL", "label": "Retail & E-Commerce", "regulated": false, "typical_regimes": ["GDPR", "CCPA", "PCI_DSS"]},
+      {"id": "DOM-MEDIA", "label": "Media & Entertainment", "regulated": false, "typical_regimes": ["GDPR", "CCPA", "copyright_law"]},
+      {"id": "DOM-MANUFACTURING", "label": "Manufacturing & Industrial", "regulated": false, "typical_regimes": ["functional_safety_standards", "GDPR"]},
+      {"id": "DOM-ENERGY", "label": "Energy & Utilities", "regulated": true, "typical_regimes": ["NERC_CIP", "GDPR", "sector_safety_regs"]},
+      {"id": "DOM-TRANSPORT", "label": "Transportation & Logistics", "regulated": true, "typical_regimes": ["sector_safety_regs", "GDPR"]},
+      {"id": "DOM-TELCO", "label": "Telecommunications", "regulated": true, "typical_regimes": ["GDPR", "CCPA", "sector_regs"]},
+      {"id": "DOM-HR", "label": "Human Resources / People Operations", "regulated": true, "typical_regimes": ["EEOC", "EU_AI_Act_Annex_III", "GDPR", "NYC_Local_Law_144"]},
+      {"id": "DOM-LEGAL", "label": "Legal, Compliance & Audit", "regulated": false, "typical_regimes": ["bar_rules", "GDPR", "attorney_client_privilege"]}
+    ]
+  },
+  "data_sensitivity_levels": {
+    "description": "Data classification used throughout the framework. Organizations should map their internal classification scheme to these tiers.",
+    "values": [
+      {
+        "id": "SENS-PUBLIC",
+        "label": "Public",
+        "description": "Information published or intended for public consumption.",
+        "score_contribution": 0
+      },
+      {
+        "id": "SENS-INTERNAL",
+        "label": "Internal",
+        "description": "Information intended for general internal use; unauthorized disclosure causes minor harm.",
+        "score_contribution": 25
+      },
+      {
+        "id": "SENS-CONFIDENTIAL",
+        "label": "Confidential",
+        "description": "Information limited to a defined population; unauthorized disclosure causes material harm. Includes most business confidential, commercial, and contractual data.",
+        "score_contribution": 50
+      },
+      {
+        "id": "SENS-RESTRICTED",
+        "label": "Restricted",
+        "description": "Highly sensitive information including most personal data, PHI under HIPAA, financial transaction data, trade secrets, security credentials.",
+        "score_contribution": 75
+      },
+      {
+        "id": "SENS-REGULATED",
+        "label": "Regulated / Special Category",
+        "description": "Information subject to specific legal protection: GDPR Article 9 special categories (health, biometrics, sex life/orientation, religion, political opinions, trade union, race/ethnicity, genetic), CJI, classified data, children's data, attorney-client.",
+        "score_contribution": 100
+      }
+    ]
+  },
+  "regulatory_frameworks": {
+    "description": "Regulations and standards the asset may be subject to. Multi-select; an asset can be subject to many.",
+    "values": [
+      {"id": "REG-GDPR", "label": "GDPR (EU/UK)", "jurisdiction": "EU/UK", "domain": "data_protection", "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"},
+      {"id": "REG-CCPA", "label": "CCPA / CPRA (California)", "jurisdiction": "US-CA", "domain": "data_protection"},
+      {"id": "REG-HIPAA", "label": "HIPAA / HITECH (US)", "jurisdiction": "US", "domain": "healthcare_privacy"},
+      {"id": "REG-PCI_DSS", "label": "PCI DSS", "jurisdiction": "global", "domain": "payment_card_data"},
+      {"id": "REG-SOX", "label": "Sarbanes-Oxley", "jurisdiction": "US", "domain": "financial_reporting"},
+      {"id": "REG-SR_11_7", "label": "SR 11-7 / SS 1/23 Model Risk Management", "jurisdiction": "US/UK", "domain": "model_risk"},
+      {"id": "REG-EU_AI_ACT", "label": "EU AI Act (Regulation 2024/1689)", "jurisdiction": "EU", "domain": "AI_specific"},
+      {"id": "REG-OMB_M_24_10", "label": "OMB M-24-10 (US federal AI)", "jurisdiction": "US-federal", "domain": "AI_specific"},
+      {"id": "REG-ISO_42001", "label": "ISO/IEC 42001 AI Management System", "jurisdiction": "global", "domain": "AI_management"},
+      {"id": "REG-ISO_23894", "label": "ISO/IEC 23894 AI Risk Management", "jurisdiction": "global", "domain": "AI_risk"},
+      {"id": "REG-ISO_27001", "label": "ISO/IEC 27001 Information Security", "jurisdiction": "global", "domain": "security"},
+      {"id": "REG-NIST_AI_RMF", "label": "NIST AI RMF 1.0", "jurisdiction": "US (voluntary)", "domain": "AI_risk"},
+      {"id": "REG-FERPA", "label": "FERPA (US education)", "jurisdiction": "US", "domain": "student_privacy"},
+      {"id": "REG-COPPA", "label": "COPPA (US children)", "jurisdiction": "US", "domain": "child_privacy"},
+      {"id": "REG-FCRA", "label": "FCRA (US consumer credit)", "jurisdiction": "US", "domain": "consumer_credit"},
+      {"id": "REG-ECOA", "label": "ECOA (US equal credit)", "jurisdiction": "US", "domain": "anti_discrimination"},
+      {"id": "REG-TITLE_VII", "label": "Title VII (US employment)", "jurisdiction": "US", "domain": "anti_discrimination"},
+      {"id": "REG-NYC_LL144", "label": "NYC Local Law 144 (AEDT)", "jurisdiction": "US-NYC", "domain": "employment_AI"},
+      {"id": "REG-PIPEDA", "label": "PIPEDA (Canada)", "jurisdiction": "CA", "domain": "data_protection"},
+      {"id": "REG-LGPD", "label": "LGPD (Brazil)", "jurisdiction": "BR", "domain": "data_protection"},
+      {"id": "REG-PDPA_SG", "label": "PDPA (Singapore)", "jurisdiction": "SG", "domain": "data_protection"},
+      {"id": "REG-APPI", "label": "APPI (Japan)", "jurisdiction": "JP", "domain": "data_protection"}
+    ]
+  }
+}

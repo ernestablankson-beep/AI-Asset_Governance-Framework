@@ -1,0 +1,259 @@
+# ---------------------------------------------------------------------------
+# AI Asset Governance Framework - .gitignore
+# ---------------------------------------------------------------------------
+
+# ----- Python -----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+ENV/
+env.bak/
+venv.bak/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*-checkpoint.ipynb
+
+# pyenv / pipenv / poetry
+.python-version
+Pipfile.lock
+poetry.lock
+
+# mypy / pyright / ruff
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# ----- Node / JavaScript (optional tooling) -----
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.next/
+.nuxt/
+.svelte-kit/
+.parcel-cache/
+
+# ----- Data files (NEVER commit raw governance data) -----
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+*.feather
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.joblib
+data/
+datasets/
+raw_data/
+processed_data/
+exports/
+
+# Allow committed example/seed JSON but ignore working JSON dumps
+*.json
+!framework/inventory/taxonomy.json
+!framework/governance-workflows/ai-intake-workflow.json
+!**/example.json
+!**/examples/*.json
+!**/templates/*.json
+!package.json
+!package-lock.json
+!tsconfig*.json
+
+# ----- Models / Artifacts -----
+*.pt
+*.pth
+*.onnx
+*.bin
+*.safetensors
+*.gguf
+*.ckpt
+*.tflite
+*.pb
+*.h5
+models/
+checkpoints/
+artifacts/
+mlruns/
+wandb/
+
+# ----- Secrets & credentials -----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+credentials/
+credentials.json
+service-account*.json
+secrets/
+secrets.yaml
+secrets.yml
+*.secret
+*_secret
+*_secrets
+*.token
+.aws/
+.gcp/
+.azure/
+
+# ----- IDE / Editors -----
+.vscode/
+!.vscode/settings.json.example
+!.vscode/extensions.json
+.idea/
+*.iml
+*.ipr
+*.iws
+.fleet/
+.cursor/
+*.sublime-project
+*.sublime-workspace
+.atom/
+.history/
+.vs/
+nbproject/private/
+
+# ----- Build artifacts -----
+*.o
+*.a
+*.lib
+*.dll
+*.exe
+*.out
+*.app
+*.dSYM/
+target/
+out/
+.gradle/
+.maven/
+
+# ----- Logs and temp files -----
+logs/
+*.log
+*.log.*
+log/
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*.swo
+*~
+.cache/
+
+# ----- Test outputs / reports -----
+test-results/
+test-reports/
+junit.xml
+*.junit
+coverage/
+.nyc_output/
+
+# ----- Documentation builds -----
+docs/_build/
+docs/build/
+site/
+.docusaurus/
+_site/
+
+# ----- OS-specific -----
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Icon?
+.DocumentRevisions-V100
+.fseventsd
+.TemporaryItems
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.stackdump
+[Dd]esktop.ini
+
+# Linux
+*~
+.directory
+.Trash-*
+.nfs*
+
+# ----- Governance-specific (do not commit live assessments) -----
+assessments/live/
+incidents/active/
+audits/wip/
+internal-only/
+*-PII*
+*-CONFIDENTIAL*
+*-RESTRICTED*

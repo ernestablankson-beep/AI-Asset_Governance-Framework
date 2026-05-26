@@ -1,0 +1,546 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_id": "https://ai-asset-governance.example/schemas/workflow/v1.0.0",
+  "title": "AI Intake-to-Retirement Governance Workflow",
+  "version": "1.0.0",
+  "last_updated": "2026-05-25",
+  "description": "Canonical, machine-readable definition of the AI governance workflow used by the AI Asset Governance Framework. Seven phases, twenty-four steps, with roles, inputs, outputs, decision gates, escalation paths, SLAs, and metrics. Designed for direct import into ServiceNow, Jira, Asana, or any workflow engine. Each step references the taxonomy and the policy by stable identifier so cross-artifact linkage survives schema evolution.",
+  "roles": {
+    "PROPOSER": "Initiator of the AI asset proposal (any employee, contractor, or vendor sponsor).",
+    "PRODUCT_OWNER": "Accountable owner of the business outcome; sign-off authority for business value claims.",
+    "TECH_OWNER": "Accountable owner of the technical artifact; sign-off authority for build, deployment, and operation.",
+    "DATA_OWNER": "Steward of the data used in training, evaluation, grounding, or inference; sign-off authority for data use.",
+    "AI_GOV_OFFICE": "AI Governance Office; second-line operator of this workflow.",
+    "AI_GOV_BOARD": "AI Governance Board; final authority for High and Critical tiers.",
+    "CHIEF_AI_OFFICER": "Chief AI Officer or equivalent executive; final approver for Critical tier alongside the Board.",
+    "PRIVACY_OFFICE": "Privacy / DPO function; reviews DPIAs and personal-data use.",
+    "LEGAL": "Legal / Regulatory Counsel; reviews IP, regulatory, and contractual exposure.",
+    "SECURITY": "Information Security function; reviews threat model and security controls.",
+    "MRM": "Model Risk Management function; reviews validation for regulated model risk regimes (SR 11-7, SS 1/23).",
+    "INDEPENDENT_VALIDATOR": "Reviewer with no role in build; required for Critical tier.",
+    "INTERNAL_AUDIT": "Third line of defense; samples workflow records and tests control effectiveness."
+  },
+  "phases": [
+    {
+      "id": "PHASE-1",
+      "name": "Intake & Registration",
+      "purpose": "Capture the proposal, register the asset in the inventory, assign owners, perform initial triage. Output: a registered asset with a unique identifier and assigned ownership.",
+      "sla_business_days": 5,
+      "rmf_primary": "GOVERN",
+      "rmf_subcategories": ["GOVERN 1.6", "GOVERN 2.1", "MAP 1.1", "MAP 1.3"],
+      "steps": [
+        {
+          "id": "STEP-1.1",
+          "name": "Submit intake questionnaire",
+          "description": "Proposer completes the AI intake questionnaire (tools/questionnaires/ai-intake-questionnaire.md) covering system identification, business context, data, intended use, risks, monitoring, and governance.",
+          "assigned_role": "PROPOSER",
+          "inputs": ["proposal narrative", "executive sponsor name"],
+          "outputs": ["completed intake questionnaire"],
+          "sla_business_days": null,
+          "decision_gate": null,
+          "depends_on": []
+        },
+        {
+          "id": "STEP-1.2",
+          "name": "Register asset in inventory",
+          "description": "AI Governance Office creates a new asset record in the inventory using the taxonomy.json controlled vocabulary. Assigns a unique asset ID and provisional category, subtype, deployment stage, business domain, and applicable regulatory frameworks.",
+          "assigned_role": "AI_GOV_OFFICE",
+          "inputs": ["completed intake questionnaire"],
+          "outputs": ["asset record with unique ID"],
+          "sla_business_days": 2,
+          "decision_gate": null,
+          "depends_on": ["STEP-1.1"]
+        },
+        {
+          "id": "STEP-1.3",
+          "name": "Assign ownership",
+          "description": "AI Governance Office confirms Product Owner, Tech Owner, and Data Owner for the asset. Owners must be named individuals, not teams or roles.",
+          "assigned_role": "AI_GOV_OFFICE",
+          "inputs": ["asset record", "proposed owner names"],
+          "outputs": ["owner assignments recorded against asset"],
+          "sla_business_days": 1,
+          "decision_gate": null,
+          "depends_on": ["STEP-1.2"]
+        },
+        {
+          "id": "STEP-1.4",
+          "name": "Initial triage and routing",
+          "description": "AI Governance Office performs a coarse triage: completeness of questionnaire, prima facie risk signals (personal data, decision-making about people, safety implications, generative outputs visible to external users), and routing to Phase 2 with any pre-flagged concerns.",
+          "assigned_role": "AI_GOV_OFFICE",
+          "inputs": ["asset record", "questionnaire"],
+          "outputs": ["triage memo", "Phase 2 routing decision"],
+          "sla_business_days": 2,
+          "decision_gate": {
+            "type": "routing",
+            "options": [
+              {"value": "proceed_to_phase_2", "description": "Questionnaire complete; route to Phase 2."},
+              {"value": "return_to_proposer", "description": "Questionnaire materially incomplete; return with specific gaps."},
+              {"value": "out_of_scope", "description": "Not an AI asset under this framework; close with rationale and pointer to the right process."}
+            ]
+          },
+          "depends_on": ["STEP-1.2", "STEP-1.3"],
+          "escalation": {
+            "if": "no_decision_within_sla",
+            "to": "AI_GOV_BOARD chair",
+            "after_business_days": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": "PHASE-2",
+      "name": "Risk Assessment & Classification",
+      "purpose": "Score the asset against the risk model, classify into a tier, identify applicable controls. Output: an approved risk tier and a control set.",
+      "sla_business_days": 10,
+      "rmf_primary": "MAP",
+      "rmf_subcategories": ["MAP 1.5", "MAP 3.1", "MAP 3.2", "MAP 5.1", "MEASURE 3.2"],
+      "steps": [
+        {
+          "id": "STEP-2.1",
+          "name": "Conduct risk scoring",
+          "description": "AI Governance Office computes the composite risk score using the five-input weighted model defined in docs/NIST-AI-RMF-MAPPING.md §5: data sensitivity (25%), use-case criticality (20%), vendor/provenance trust (15%), NIST RMF coverage gap (25%), trustworthy AI gap (15%). Result: a 0-100 composite score.",
+          "assigned_role": "AI_GOV_OFFICE",
+          "inputs": ["completed questionnaire", "vendor due diligence (if applicable)"],
+          "outputs": ["risk score sheet with sub-scores and composite"],
+          "sla_business_days": 4,
+          "decision_gate": null,
+          "depends_on": ["STEP-1.4"]
+        },
+        {
+          "id": "STEP-2.2",
+          "name": "Determine risk tier",
+          "description": "Map the composite score to a tier (Critical / High / Medium / Low) per the policy §6. Apply mandatory floors: Critical floor when EU AI Act high-risk or safety-of-life; High floor when protected characteristics involved. Document any tier override with rationale.",
+          "assigned_role": "AI_GOV_OFFICE",
+          "inputs": ["risk score sheet"],
+          "outputs": ["proposed tier and rationale"],
+          "sla_business_days": 1,
+          "decision_gate": {
+            "type": "tier_assignment",
+            "options": [
+              {"value": "TIER-CRITICAL"},
+              {"value": "TIER-HIGH"},
+              {"value": "TIER-MEDIUM"},
+              {"value": "TIER-LOW"}
+            ]
+          },
+          "depends_on": ["STEP-2.1"]
+        },
+        {
+          "id": "STEP-2.3",
+          "name": "Select applicable control set",
+          "description": "Based on the assigned tier and the subtype-specific controls in taxonomy.json, the AI Governance Office produces a control-set document enumerating which controls must be evidenced before deployment. References the NIST RMF subcategories satisfied by each control.",
+          "assigned_role": "AI_GOV_OFFICE",
+          "inputs": ["proposed tier", "asset subtype"],
+          "outputs": ["control set with NIST mapping"],
+          "sla_business_days": 2,
+          "decision_gate": null,
+          "depends_on": ["STEP-2.2"]
+        },
+        {
+          "id": "STEP-2.4",
+          "name": "Convene approvers for tier and control set",
+          "description": "For Medium and Low tiers, the Business Unit Risk Officer or line manager approves. For High and Critical, the AI Governance Board reviews tier and control set at the next scheduled meeting (or an emergency convening for time-critical proposals).",
+          "assigned_role": "AI_GOV_BOARD",
+          "inputs": ["proposed tier", "control set", "risk score sheet"],
+          "outputs": ["tier approval", "control set approval"],
+          "sla_business_days": 3,
+          "decision_gate": {
+            "type": "tier_and_control_approval",
+            "options": [
+              {"value": "approve_as_proposed"},
+              {"value": "approve_with_additional_controls", "description": "Tier accepted, additional controls layered on."},
+              {"value": "upgrade_tier", "description": "Board upgrades the tier."},
+              {"value": "downgrade_tier", "description": "Board downgrades the tier (rare; requires documented rationale)."},
+              {"value": "reject_proposal", "description": "Material concern with the proposal itself; back to Phase 1 or termination."}
+            ]
+          },
+          "depends_on": ["STEP-2.3"],
+          "escalation": {
+            "if": "board_cannot_reach_decision",
+            "to": "CHIEF_AI_OFFICER",
+            "after_business_days": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "PHASE-3",
+      "name": "Design Review & Control Selection",
+      "purpose": "Review the proposed architecture, data sources, and intended use; select and design controls. Output: a control implementation plan.",
+      "sla_business_days": 15,
+      "rmf_primary": "MAP",
+      "rmf_subcategories": ["MAP 2.1", "MAP 2.2", "MAP 4.1", "MAP 4.2", "GOVERN 3.2", "MEASURE 2.10"],
+      "steps": [
+        {
+          "id": "STEP-3.1",
+          "name": "Architecture and data design review",
+          "description": "Tech Owner and Data Owner present the architecture, data sources, training/grounding plan, and intended deployment topology. AI Governance Office, Security, Privacy, and (where applicable) MRM participate.",
+          "assigned_role": "TECH_OWNER",
+          "co_assigned": ["DATA_OWNER", "AI_GOV_OFFICE", "SECURITY", "PRIVACY_OFFICE"],
+          "inputs": ["architecture diagram", "data flow diagram", "DPIA draft (if PD involved)"],
+          "outputs": ["design review notes", "issues list with owners"],
+          "sla_business_days": 5,
+          "decision_gate": {
+            "type": "design_acceptance",
+            "options": [
+              {"value": "accept"},
+              {"value": "accept_with_conditions", "description": "Specific changes required before Phase 4."},
+              {"value": "reject", "description": "Material redesign required."}
+            ]
+          },
+          "depends_on": ["STEP-2.4"]
+        },
+        {
+          "id": "STEP-3.2",
+          "name": "Threat modeling and security review",
+          "description": "Security function leads threat modeling using STRIDE plus AI-specific extensions (prompt injection, model inversion, data poisoning, model theft, jailbreak), aligned to MITRE ATLAS and (for LLM apps) OWASP LLM Top 10.",
+          "assigned_role": "SECURITY",
+          "inputs": ["architecture", "data flow", "deployment topology"],
+          "outputs": ["threat model", "security controls list"],
+          "sla_business_days": 5,
+          "decision_gate": null,
+          "depends_on": ["STEP-3.1"]
+        },
+        {
+          "id": "STEP-3.3",
+          "name": "Privacy review and DPIA finalization",
+          "description": "Privacy Office reviews the DPIA (where personal data is processed) and confirms lawful basis, data-minimization design, data-subject-rights handling, cross-border transfer safeguards, and retention.",
+          "assigned_role": "PRIVACY_OFFICE",
+          "inputs": ["DPIA draft", "data flow diagram", "ROPA entry"],
+          "outputs": ["DPIA sign-off or remediation list"],
+          "sla_business_days": 5,
+          "decision_gate": {
+            "type": "privacy_signoff",
+            "options": [
+              {"value": "approve"},
+              {"value": "approve_with_conditions"},
+              {"value": "reject", "description": "Privacy risk cannot be mitigated; back to design."}
+            ]
+          },
+          "depends_on": ["STEP-3.1"]
+        },
+        {
+          "id": "STEP-3.4",
+          "name": "Control implementation plan",
+          "description": "Tech Owner produces a concrete plan to implement each control in the approved control set, mapping each to an owner, an evidence artifact, and a target completion date. Plan is reviewed by AI Governance Office.",
+          "assigned_role": "TECH_OWNER",
+          "inputs": ["approved control set", "design review outputs", "threat model", "DPIA sign-off"],
+          "outputs": ["control implementation plan"],
+          "sla_business_days": 3,
+          "decision_gate": null,
+          "depends_on": ["STEP-3.1", "STEP-3.2", "STEP-3.3"]
+        }
+      ]
+    },
+    {
+      "id": "PHASE-4",
+      "name": "Build & Validation",
+      "purpose": "Implement the asset and its controls; perform fairness, robustness, security, and privacy testing. Output: validated artifact and evidence package.",
+      "sla_business_days": "variable",
+      "rmf_primary": "MEASURE",
+      "rmf_subcategories": ["MEASURE 1.1", "MEASURE 2.1", "MEASURE 2.3", "MEASURE 2.5", "MEASURE 2.7", "MEASURE 2.9", "MEASURE 2.10", "MEASURE 2.11", "MAP 2.3"],
+      "steps": [
+        {
+          "id": "STEP-4.1",
+          "name": "Implement controls and instrumentation",
+          "description": "Tech Owner builds the asset and implements all controls in the implementation plan, including monitoring and logging required for Phase 6/7. Reproducibility: training runs and configurations are tracked in the ML platform with versioned data and code references.",
+          "assigned_role": "TECH_OWNER",
+          "inputs": ["control implementation plan"],
+          "outputs": ["built artifact", "control evidence repository", "model registry entry"],
+          "sla_business_days": null,
+          "decision_gate": null,
+          "depends_on": ["STEP-3.4"]
+        },
+        {
+          "id": "STEP-4.2",
+          "name": "Performance, fairness, and robustness validation",
+          "description": "Run the TEVV plan: held-out performance, disaggregated metrics by demographic slice (where applicable), drift / robustness tests on representative shifted inputs, and (for generative AI) hallucination / groundedness evaluation. Produces a validation report.",
+          "assigned_role": "TECH_OWNER",
+          "co_assigned": ["AI_GOV_OFFICE"],
+          "inputs": ["built artifact", "TEVV plan from control set"],
+          "outputs": ["validation report", "performance metrics", "fairness metrics"],
+          "sla_business_days": null,
+          "decision_gate": null,
+          "depends_on": ["STEP-4.1"]
+        },
+        {
+          "id": "STEP-4.3",
+          "name": "Security testing and red-teaming",
+          "description": "Security function (or qualified third party for Critical tier) executes the security test plan including adversarial testing aligned to MITRE ATLAS / OWASP LLM Top 10 where applicable. For Critical tier, includes external red-team engagement.",
+          "assigned_role": "SECURITY",
+          "inputs": ["built artifact", "threat model", "security controls list"],
+          "outputs": ["security test report", "vulnerabilities and dispositions"],
+          "sla_business_days": null,
+          "decision_gate": null,
+          "depends_on": ["STEP-4.1"]
+        },
+        {
+          "id": "STEP-4.4",
+          "name": "Independent validation (Critical tier only)",
+          "description": "An Independent Validator with no role in build reviews the validation evidence and produces an attestation. For regulated model-risk regimes, MRM performs this step per SR 11-7 / SS 1/23 expectations.",
+          "assigned_role": "INDEPENDENT_VALIDATOR",
+          "co_assigned": ["MRM"],
+          "inputs": ["validation report", "security test report", "model card", "datasheet"],
+          "outputs": ["independent validation attestation"],
+          "sla_business_days": null,
+          "decision_gate": {
+            "type": "validation_signoff",
+            "options": [
+              {"value": "validated"},
+              {"value": "validated_with_findings", "description": "Findings must be remediated before Phase 5."},
+              {"value": "not_validated", "description": "Material defect; back to build."}
+            ]
+          },
+          "depends_on": ["STEP-4.2", "STEP-4.3"],
+          "applies_to_tiers": ["TIER-CRITICAL"]
+        }
+      ]
+    },
+    {
+      "id": "PHASE-5",
+      "name": "Pre-Deployment Approval",
+      "purpose": "Final review against the launch checklist; obtain risk-tier-appropriate approvals.",
+      "sla_business_days": 10,
+      "rmf_primary": "MANAGE",
+      "rmf_subcategories": ["MANAGE 1.1", "MANAGE 1.2", "MANAGE 1.4", "GOVERN 2.3"],
+      "steps": [
+        {
+          "id": "STEP-5.1",
+          "name": "Complete the feature-enablement checklist",
+          "description": "Tech Owner and Product Owner work through tools/questionnaires/feature-enablement-checklist.md, producing evidence for every required item at the asset's tier. Phases 1-6 of the checklist must be complete; Phase 7 (deployment execution) is gated by Phase 5 approval.",
+          "assigned_role": "TECH_OWNER",
+          "co_assigned": ["PRODUCT_OWNER"],
+          "inputs": ["validation evidence", "security evidence", "documentation"],
+          "outputs": ["completed checklist with evidence links"],
+          "sla_business_days": 3,
+          "decision_gate": null,
+          "depends_on": ["STEP-4.2", "STEP-4.3", "STEP-4.4"]
+        },
+        {
+          "id": "STEP-5.2",
+          "name": "Residual risk documentation and acceptance",
+          "description": "Tech Owner documents any residual risks (per MANAGE 1.4) that remain after mitigations. Risks are signed off by the approval authority for the tier. Critical tier residual risks must be signed by the Chief AI Officer.",
+          "assigned_role": "TECH_OWNER",
+          "co_assigned": ["AI_GOV_OFFICE"],
+          "inputs": ["validation report", "threat model", "control implementation plan"],
+          "outputs": ["residual risk register signed at appropriate authority"],
+          "sla_business_days": 2,
+          "decision_gate": null,
+          "depends_on": ["STEP-5.1"]
+        },
+        {
+          "id": "STEP-5.3",
+          "name": "Pre-deployment approval decision",
+          "description": "Approval authority for the tier reviews the checklist, validation evidence, residual risk register, and any conditions from Phase 3. Issues a go/no-go decision.",
+          "assigned_role": "AI_GOV_BOARD",
+          "co_assigned_when": {"TIER-CRITICAL": ["CHIEF_AI_OFFICER"]},
+          "inputs": ["completed checklist", "residual risk register", "validation reports"],
+          "outputs": ["approval record", "approval conditions (if any)"],
+          "sla_business_days": 5,
+          "decision_gate": {
+            "type": "deployment_approval",
+            "options": [
+              {"value": "approved"},
+              {"value": "approved_with_conditions", "description": "Specific conditions before or shortly after deployment."},
+              {"value": "approved_for_limited_rollout", "description": "Approved for a defined limited population; full rollout requires further approval."},
+              {"value": "deferred", "description": "Decision deferred pending specific evidence."},
+              {"value": "rejected", "description": "Not approved; back to build or termination."}
+            ]
+          },
+          "depends_on": ["STEP-5.1", "STEP-5.2"],
+          "escalation": {
+            "if": "split_decision_or_no_quorum",
+            "to": "CHIEF_AI_OFFICER",
+            "after_business_days": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": "PHASE-6",
+      "name": "Deployment & Operations",
+      "purpose": "Controlled rollout, monitoring instrumentation, runbooks, on-call.",
+      "sla_business_days": 5,
+      "rmf_primary": "MANAGE",
+      "rmf_subcategories": ["MANAGE 2.4", "MANAGE 4.1", "MEASURE 2.4"],
+      "steps": [
+        {
+          "id": "STEP-6.1",
+          "name": "Controlled rollout",
+          "description": "Deployment occurs per the rollout plan: shadow / canary / staged release as appropriate to the tier. Monitoring dashboards and alerts are live before user traffic is enabled.",
+          "assigned_role": "TECH_OWNER",
+          "inputs": ["approval record", "rollout plan", "monitoring dashboards"],
+          "outputs": ["deployment record", "rollout milestone gates"],
+          "sla_business_days": 3,
+          "decision_gate": {
+            "type": "rollout_milestone",
+            "options": [
+              {"value": "advance_to_next_stage"},
+              {"value": "hold"},
+              {"value": "rollback"}
+            ]
+          },
+          "depends_on": ["STEP-5.3"]
+        },
+        {
+          "id": "STEP-6.2",
+          "name": "Runbook publication and on-call activation",
+          "description": "Tech Owner publishes the operational runbook, including escalation tree, kill-switch procedure, known issues, and quick-fix protocols. On-call rotation is staffed.",
+          "assigned_role": "TECH_OWNER",
+          "inputs": ["operational runbook", "on-call rotation"],
+          "outputs": ["published runbook", "active on-call schedule"],
+          "sla_business_days": 1,
+          "decision_gate": null,
+          "depends_on": ["STEP-6.1"]
+        },
+        {
+          "id": "STEP-6.3",
+          "name": "Go-live confirmation and stakeholder communication",
+          "description": "Product Owner confirms full availability to the intended user population. Disclosures (e.g., AI-content labeling, opt-out mechanisms) are visible. Stakeholders are notified per the communication plan.",
+          "assigned_role": "PRODUCT_OWNER",
+          "inputs": ["go-live readiness check", "communication plan"],
+          "outputs": ["go-live record"],
+          "sla_business_days": 1,
+          "decision_gate": null,
+          "depends_on": ["STEP-6.2"]
+        }
+      ]
+    },
+    {
+      "id": "PHASE-7",
+      "name": "Ongoing Governance & Retirement",
+      "purpose": "Periodic re-assessment, incident handling, drift monitoring, controlled decommissioning. Runs for the entire production life of the asset.",
+      "sla_business_days": "continuous",
+      "rmf_primary": "MANAGE",
+      "rmf_subcategories": ["MANAGE 2.2", "MANAGE 2.3", "MANAGE 4.1", "MANAGE 4.2", "MANAGE 4.3", "MEASURE 4.2", "GOVERN 1.7"],
+      "steps": [
+        {
+          "id": "STEP-7.1",
+          "name": "Periodic re-attestation",
+          "description": "Tech Owner and Product Owner re-attest the asset on the cadence defined in the policy (Critical: quarterly; High: semi-annually; Medium/Low: annually). Re-attestation re-runs the relevant sections of the questionnaire and refreshes the risk score.",
+          "assigned_role": "TECH_OWNER",
+          "co_assigned": ["PRODUCT_OWNER", "AI_GOV_OFFICE"],
+          "inputs": ["asset record", "production metrics", "current questionnaire answers"],
+          "outputs": ["re-attestation record", "updated risk score"],
+          "sla_business_days": null,
+          "decision_gate": {
+            "type": "attestation",
+            "options": [
+              {"value": "attested_no_change"},
+              {"value": "attested_with_actions", "description": "Action items identified; tracked to closure."},
+              {"value": "trigger_re_assessment", "description": "Material change requires return to Phase 2."}
+            ]
+          },
+          "depends_on": ["STEP-6.3"]
+        },
+        {
+          "id": "STEP-7.2",
+          "name": "Drift, performance, and fairness monitoring",
+          "description": "Automated monitoring per the instrumentation plan: input distribution drift, output distribution drift, performance regression, fairness regression, anomaly detection. Alerts route per the runbook.",
+          "assigned_role": "TECH_OWNER",
+          "inputs": ["live data streams", "monitoring configuration"],
+          "outputs": ["monitoring reports", "alerts"],
+          "sla_business_days": null,
+          "decision_gate": null,
+          "depends_on": ["STEP-6.2"]
+        },
+        {
+          "id": "STEP-7.3",
+          "name": "Incident management",
+          "description": "On detection of an incident (model misbehavior, harm report, jailbreak, data leakage, severe performance degradation, control failure), follow the incident management procedure per the policy. Containment, communication, root-cause analysis, corrective action, post-incident review.",
+          "assigned_role": "TECH_OWNER",
+          "co_assigned": ["AI_GOV_OFFICE", "SECURITY", "PRIVACY_OFFICE", "LEGAL"],
+          "inputs": ["incident report"],
+          "outputs": ["incident record", "RCA", "corrective action plan"],
+          "sla_business_days": null,
+          "decision_gate": {
+            "type": "incident_severity",
+            "options": [
+              {"value": "sev_1_critical", "description": "Immediate kill-switch / rollback; executive notification."},
+              {"value": "sev_2_high"},
+              {"value": "sev_3_medium"},
+              {"value": "sev_4_low"}
+            ]
+          },
+          "depends_on": []
+        },
+        {
+          "id": "STEP-7.4",
+          "name": "Material change re-assessment",
+          "description": "On material change (model retraining, new data source, new use case, new user population, new geography, new regulation), the asset returns to Phase 2 for re-assessment.",
+          "assigned_role": "TECH_OWNER",
+          "co_assigned": ["PRODUCT_OWNER", "AI_GOV_OFFICE"],
+          "inputs": ["change proposal"],
+          "outputs": ["change-driven re-assessment record"],
+          "sla_business_days": null,
+          "decision_gate": {
+            "type": "change_disposition",
+            "options": [
+              {"value": "minor_change_log_only"},
+              {"value": "re_attestation_only"},
+              {"value": "full_phase_2_re_assessment"},
+              {"value": "stop_change", "description": "Change cannot proceed without redesign."}
+            ]
+          },
+          "depends_on": []
+        },
+        {
+          "id": "STEP-7.5",
+          "name": "Retirement",
+          "description": "When the asset is decommissioned, the Tech Owner produces a retirement plan: cutover to successor (if any), user communication, data deletion or archival per retention, model archival, redirection of consumers, sunset of monitoring. Retirement evidence is captured and the asset record is moved to STAGE-RETIRED.",
+          "assigned_role": "TECH_OWNER",
+          "co_assigned": ["PRODUCT_OWNER", "DATA_OWNER", "AI_GOV_OFFICE"],
+          "inputs": ["retirement plan"],
+          "outputs": ["retirement evidence package", "updated asset record"],
+          "sla_business_days": null,
+          "decision_gate": {
+            "type": "retirement_approval",
+            "options": [
+              {"value": "approved"},
+              {"value": "approved_with_conditions"}
+            ]
+          },
+          "depends_on": []
+        }
+      ]
+    }
+  ],
+  "escalation_paths": {
+    "default": [
+      "STEP_OWNER",
+      "AI_GOV_OFFICE",
+      "AI_GOV_BOARD",
+      "CHIEF_AI_OFFICER"
+    ],
+    "incident_sev_1": [
+      "TECH_OWNER",
+      "AI_GOV_OFFICE",
+      "CHIEF_AI_OFFICER",
+      "CEO_OR_DELEGATE"
+    ],
+    "regulatory_notification_required": [
+      "AI_GOV_OFFICE",
+      "LEGAL",
+      "CHIEF_AI_OFFICER",
+      "RELEVANT_REGULATOR"
+    ]
+  },
+  "metrics": {
+    "process_metrics": [
+      {"id": "M-CYCLE-TIME-P1", "label": "Phase 1 cycle time", "target": "<= 5 business days p95"},
+      {"id": "M-CYCLE-TIME-P2", "label": "Phase 2 cycle time", "target": "<= 10 business days p95"},
+      {"id": "M-CYCLE-TIME-P5", "label": "Phase 5 cycle time", "target": "<= 10 business days p95"},
+      {"id": "M-INTAKE-COMPLETENESS", "label": "% of intakes complete on first submission", "target": ">= 80%"},
+      {"id": "M-ESCALATION-RATE", "label": "% of phases requiring escalation", "target": "<= 10%"},
+      {"id": "M-INVENTORY-CURRENCY", "label": "Inventory record currency", "target": ">= 95% within 30 days of last material change"}
+    ],
+    "outcome_metrics": [
+      {"id": "M-TIER-DISTRIBUTION", "label": "Tier distribution across active assets", "report": "by domain and quarter"},
+      {"id": "M-CONTROL-COVERAGE", "label": "% of required controls evidenced per tier", "target": "100% for Critical and High at deployment"},
+      {"id": "M-REATTESTATION-COMPLIANCE", "label": "% of due re-attestations completed on time", "target": ">= 95%"},
+      {"id": "M-INCIDENT-RATE", "label": "Incidents per asset-year by tier", "report": "trend, by tier and severity"},
+      {"id": "M-INCIDENT-MTTR", "label": "Mean time to remediate Sev-1 incidents", "target": "<= 24 hours containment, <= 30 days RCA closure"},
+      {"id": "M-AUDIT-FINDINGS", "label": "Open audit findings by severity", "target": "0 critical, decreasing trend overall"}
+    ]
+  }
+}
